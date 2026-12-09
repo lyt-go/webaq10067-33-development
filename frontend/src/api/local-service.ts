@@ -21,7 +21,38 @@ export function filterRows(rows: EntryRow[], filters: Record<string, string>): E
 
 export function listEntries(key: string, filters: Record<string, string> = {}): PageResult {
   const matched = filterRows(listRows(key), filters)
-  return { items: matched, total: matched.length, page: 1, size: matched.length }
+  const items = key === 'layout' ? matched.map(enrichLayoutRow) : matched
+  return { items, total: matched.length, page: 1, size: matched.length }
+}
+
+/**
+ * 偏移复查清单的字体就绪判定：读时从字体加载模块的真实记录派生，不回写字体表。
+ * 回退可读与目标可用分别引用各自的时刻，两个阶段并发时不会互相顶替。
+ */
+export function fontReadinessVerdict(linkedFont: string): string {
+  const ref = linkedFont.trim()
+  if (!ref) return '未关联字体申请'
+  const fontRow = listRows('font').find((row) => String(row['登记编号'] || '') === ref)
+  if (!fontRow) return `关联字体 ${ref} 不存在`
+  const fallbackMoment = String(fontRow['回退可读时刻'] || '').trim()
+  const targetMoment = String(fontRow['目标可用时刻'] || '').trim()
+  const fontName = String(fontRow['字体名称'] || ref)
+  switch (String(fontRow.status)) {
+    case '草稿':
+      return `${ref} ${fontName} 尚未提交任何可读验收`
+    case '回退可读已验收':
+      return `${ref} ${fontName} 仅回退字形可读已验收（${fallbackMoment || '时刻缺失'}），目标字体仍在下载，暂缓位移登记`
+    case '已确认':
+      return `${ref} ${fontName} 目标字体就绪已确证（回退可读 ${fallbackMoment || '时刻缺失'} / 目标可用 ${targetMoment || '时刻缺失'}），可复查字形切换位移`
+    case '已撤回':
+      return `${ref} ${fontName} 字体申请已撤回，验收结论失效`
+    default:
+      return `${ref} ${fontName} 字体状态未知（${String(fontRow.status)}）`
+  }
+}
+
+function enrichLayoutRow(row: EntryRow): EntryRow {
+  return { ...row, 字体就绪判定: fontReadinessVerdict(String(row['关联字体'] || '')) }
 }
 
 export function createEntry(key: string, values: Record<string, string>): ActionResult {
@@ -52,7 +83,7 @@ export function createEntry(key: string, values: Record<string, string>): Action
   return { ok: true, message: `${meta.entity}已登记${extraMsg}` }
 }
 
-export function runAction(key: string, id: number, action: string): ActionResult {
+export function runAction(key: string, id: number, action: string, inputs: Record<string, string> = {}): ActionResult {
   const meta = moduleMeta(key)
   const domain = domainFor(key)
   const target = domain.actionTarget(action)
@@ -60,16 +91,37 @@ export function runAction(key: string, id: number, action: string): ActionResult
   const rows = listRows(key)
   const index = rows.findIndex((row) => Number(row.id) === id)
   if (index < 0) return { ok: false, message: `没有找到编号为 ${id} 的${meta.entity}` }
+
+  // 动作补录字段（如目标可用时刻）只允许写入本模块已声明的字段
+  const trimmedInputs: Record<string, string> = {}
+  for (const [field, value] of Object.entries(inputs)) {
+    if (meta.fields.includes(field)) trimmedInputs[field] = value.trim()
+  }
+  const workingRow: EntryRow = { ...rows[index], ...trimmedInputs }
+
+  // 模块自己的动作前置守卫（字体两阶段验收的并发顺序与时刻条件在这里把关）
+  const guard = (domain as { guardAction?: (action: string, row: EntryRow) => string | null }).guardAction
+  if (guard) {
+    const blocked = guard(action, workingRow)
+    if (blocked) return { ok: false, message: blocked }
+  }
   const hold = meta.hold
   if (hold && action === hold.action) {
-    const link = rows[index][hold.match_field]
-    if (!link || listRows(hold.source).some(row => row[hold.match_field] === link && row.status === hold.source_status)) {
-      return { ok: false, message: hold.message }
+    const link = workingRow[hold.match_field]
+    // 未声明关联字体的记录不走字体就绪拦截；一旦声明，就必须通过真实记录复核
+    if (link) {
+      const sourceField = hold.source_match_field ?? hold.match_field
+      const linkedRows = listRows(hold.source).filter((row) => String(row[sourceField] ?? '') === String(link ?? ''))
+      const blockedStatuses = hold.block_statuses ?? (hold.source_status ? [hold.source_status] : [])
+      // 源记录不存在、源记录仍处于拦截状态，都不允许继续
+      if (!linkedRows.length || linkedRows.some((row) => blockedStatuses.includes(String(row.status)))) {
+        return { ok: false, message: hold.message }
+      }
     }
   }
   const lastStatus = meta.statuses[meta.statuses.length - 1]
   const updated: EntryRow = {
-    ...rows[index],
+    ...workingRow,
     status: target,
     pending: target !== lastStatus && target !== '已确认',
     abnormal: NEGATIVE_ACTIONS.some((verb) => action.startsWith(verb)),
@@ -166,10 +218,13 @@ function csvCell(value: unknown): string {
 
 export function exportEntries(key: string, filters: Record<string, string> = {}): { filename: string; content: string } {
   const meta = moduleMeta(key)
-  const header = ['id', ...meta.fields, 'status']
+  const extra = meta.extraColumns ?? []
+  const header = ['id', ...meta.fields, ...extra, 'status']
   const lines = [header.map(csvCell).join(',')]
-  for (const row of filterRows(listRows(key), filters)) {
-    lines.push([row.id, ...meta.fields.map((field) => String(row[field] ?? '')), row.status].map(csvCell).join(','))
+  const rows = filterRows(listRows(key), filters)
+  const enriched = key === 'layout' ? rows.map(enrichLayoutRow) : rows
+  for (const row of enriched) {
+    lines.push([row.id, ...meta.fields.map((field) => String(row[field] ?? '')), ...extra.map((field) => String(row[field] ?? '')), row.status].map(csvCell).join(','))
   }
   return { filename: `${meta.key}.csv`, content: `\uFEFF${lines.join('\n')}` }
 }

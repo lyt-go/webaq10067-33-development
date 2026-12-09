@@ -69,6 +69,9 @@ playwright-report/
 htmlcov/
 *.lcov
 
+# ===== 验收脚本临时构建产物 =====
+frontend/verify/.build/
+
 # ===== IDE / 编辑器 =====
 .idea/
 .vscode/

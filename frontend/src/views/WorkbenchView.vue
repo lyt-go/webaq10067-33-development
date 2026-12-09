@@ -70,6 +70,7 @@
       <thead>
         <tr>
           <th v-for="column in meta.fields" :key="column">{{ column }}</th>
+          <th v-for="column in extraColumns" :key="`extra-${column}`">{{ column }}</th>
           <th>当前状态</th>
           <th>可执行动作</th>
         </tr>
@@ -77,6 +78,7 @@
       <tbody>
         <tr v-for="row in rows" :key="String(row.id)" :data-testid="`row-${row.id}`" :data-status="String(row.status)">
           <td v-for="column in meta.fields" :key="column">{{ row[column] ?? '-' }}</td>
+          <td v-for="column in extraColumns" :key="`extra-${column}`" class="derived-cell">{{ row[column] ?? '-' }}</td>
           <td>{{ row.status }}</td>
           <td class="row-actions">
             <button
@@ -92,7 +94,7 @@
           </td>
         </tr>
         <tr v-if="!rows.length">
-          <td :colspan="meta.fields.length + 2" class="empty-state">
+          <td :colspan="meta.fields.length + extraColumns.length + 2" class="empty-state">
             暂无{{ meta.name }}数据，可先登记{{ meta.entity }}
           </td>
         </tr>
@@ -117,6 +119,28 @@
           <button class="btn" type="button" @click="showCreate = false">取消</button>
           <button class="btn primary" data-testid="submit-create" type="submit" :disabled="creating">
             {{ creating ? '提交中…' : '确认登记' }}
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div v-if="showActionInput" class="modal-backdrop" data-testid="action-input-modal">
+      <form class="modal" @submit.prevent="submitActionInput">
+        <h3>{{ pendingAction }} · {{ meta.entity }}#{{ pendingRowId }}</h3>
+        <label v-for="item in actionInputDefs" :key="item.field" class="create-field">
+          <span>{{ item.label }}</span>
+          <input
+            v-model="actionInputValues[item.field]"
+            :data-testid="`action-input-${item.field}`"
+            :placeholder="item.hint || `请填写${item.label}`"
+            required
+          />
+          <small v-if="item.hint" class="field-hint">{{ item.hint }}</small>
+        </label>
+        <div class="page-actions">
+          <button class="btn" type="button" @click="showActionInput = false">取消</button>
+          <button class="btn primary" data-testid="submit-action-input" type="submit" :disabled="creating">
+            {{ creating ? '提交中…' : '确认执行' }}
           </button>
         </div>
       </form>
@@ -149,6 +173,7 @@ import type { EntryRow } from '@/data/types'
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
+const extraColumns = meta.extraColumns ?? []
 const rows = ref<EntryRow[]>([])
 const total = ref(0)
 const errorMessage = ref('')
@@ -157,9 +182,17 @@ const filterFields = meta.fields.slice(0, 3)
 const showCreate = ref(false)
 const creating = ref(false)
 const createValues = ref<Record<string, string>>({})
+const showActionInput = ref(false)
+const pendingAction = ref('')
+const pendingRowId = ref<number | null>(null)
+const actionInputValues = ref<Record<string, string>>({})
 const crossModuleData = ref<{ name: string; count: number }[]>([])
 const aggregationData = ref<Record<string, unknown> | null>(null)
 const anomalies = ref<{ rowId: number; message: string }[]>([])
+
+const actionInputDefs = computed(() =>
+  pendingAction.value ? meta.actionInputs?.[pendingAction.value] ?? [] : [],
+)
 
 const flatAggregations = computed(() => {
   if (!aggregationData.value) return {}
@@ -270,8 +303,34 @@ async function submitCreate() {
 
 async function runAction(action: string, row: EntryRow) {
   errorMessage.value = ''
+  const inputDefs = meta.actionInputs?.[action] ?? []
+  if (inputDefs.length) {
+    pendingAction.value = action
+    pendingRowId.value = Number(row.id)
+    actionInputValues.value = Object.fromEntries(inputDefs.map((item) => [item.field, '']))
+    showActionInput.value = true
+    return
+  }
+  await dispatchAction(action, Number(row.id), {})
+}
+
+async function submitActionInput() {
+  if (pendingRowId.value === null) return
+  const action = pendingAction.value
+  const id = pendingRowId.value
+  const empty = actionInputDefs.value.some((item) => !actionInputValues.value[item.field]?.trim())
+  if (empty) {
+    errorMessage.value = '请完整填写动作所需字段'
+    return
+  }
+  await dispatchAction(action, id, actionInputValues.value)
+  showActionInput.value = false
+}
+
+async function dispatchAction(action: string, id: number, inputs: Record<string, string>) {
+  errorMessage.value = ''
   try {
-    const result = await applyAction(meta.key, Number(row.id), action)
+    const result = await applyAction(meta.key, id, action, inputs)
     if (!result.ok) throw new Error(result.message)
     await reload()
   } catch (error) {
@@ -363,6 +422,18 @@ onMounted(reload)
   color: #dc2626;
   font-size: 13px;
   padding: 4px 0;
+}
+.derived-cell {
+  color: #475569;
+  background: #f8fafc;
+  font-size: 13px;
+  white-space: normal;
+  min-width: 220px;
+}
+.field-hint {
+  color: #94a3b8;
+  font-size: 12px;
+  margin-top: 2px;
 }
 .page-actions button {
   margin-right: 6px;

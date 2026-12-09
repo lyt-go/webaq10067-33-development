@@ -32,10 +32,10 @@ export const SEED_ROWS: Record<string, EntryRow[]> = {
     { "id": 4, "status": "已确认", "pending": false, "abnormal": false, "脚本路径": "https://cdn.thirdparty.com/analytics.js", "解析耗时": 30, "执行耗时": 45, "登记编号": "SCRI-0004", "负责人": "wangwu", "生效版本": "1.3.0", "附注": "三方统计脚本" },
   ],
   "layout": [
-    { "id": 1, "status": "草稿", "pending": true, "abnormal": false, "偏移分数": "0.02", "触发元素": ".header-banner", "记录时刻": "2025-11-20 09:30:05", "登记编号": "LAYO-0001", "负责人": "zhangsan", "生效版本": "1.2.0", "附注": "横幅轻微抖动" },
-    { "id": 2, "status": "待确认", "pending": true, "abnormal": true, "偏移分数": "0.35", "触发元素": ".product-image", "记录时刻": "2025-11-21 14:00:02", "登记编号": "LAYO-0002", "负责人": "zhangsan", "生效版本": "1.2.1", "附注": "商品图严重偏移" },
-    { "id": 3, "status": "已确认", "pending": false, "abnormal": false, "偏移分数": "0.01", "触发元素": ".search-result", "记录时刻": "2025-11-22 10:00:01", "登记编号": "LAYO-0003", "负责人": "lisi", "生效版本": "1.3.0", "附注": "搜索列表稳定" },
-    { "id": 4, "status": "已确认", "pending": false, "abnormal": false, "偏移分数": "0.05", "触发元素": ".sidebar-menu", "记录时刻": "2025-11-23 08:00:01", "登记编号": "LAYO-0004", "负责人": "wangwu", "生效版本": "1.3.0", "附注": "侧边栏小偏移" },
+    { "id": 1, "status": "草稿", "pending": true, "abnormal": false, "偏移分数": "0.02", "触发元素": ".header-banner", "记录时刻": "2025-11-20 09:30:05", "关联字体": "FONT-0001", "登记编号": "LAYO-0001", "负责人": "zhangsan", "生效版本": "1.2.0", "附注": "横幅轻微抖动，待字体目标就绪后复查" },
+    { "id": 2, "status": "待确认", "pending": true, "abnormal": true, "偏移分数": "0.35", "触发元素": ".product-image", "记录时刻": "2025-11-21 14:00:02", "关联字体": "FONT-0002", "登记编号": "LAYO-0002", "负责人": "zhangsan", "生效版本": "1.2.1", "附注": "商品图严重偏移；关联字体仅回退可读，登记偏移应被拦截" },
+    { "id": 3, "status": "已确认", "pending": false, "abnormal": false, "偏移分数": "0.01", "触发元素": ".search-result", "记录时刻": "2025-11-22 10:00:01", "关联字体": "FONT-0003", "登记编号": "LAYO-0003", "负责人": "lisi", "生效版本": "1.3.0", "附注": "搜索列表稳定，关联字体已目标就绪" },
+    { "id": 4, "status": "已确认", "pending": false, "abnormal": false, "偏移分数": "0.05", "触发元素": ".sidebar-menu", "记录时刻": "2025-11-23 08:00:01", "关联字体": "", "登记编号": "LAYO-0004", "负责人": "wangwu", "生效版本": "1.3.0", "附注": "侧边栏小偏移，无字体关联" },
   ],
   "paint": [
     { "id": 1, "status": "草稿", "pending": true, "abnormal": false, "事件类型": "FCP", "涉及元素": "#root", "发生时刻": "2025-11-20 09:30:02", "登记编号": "PAIN-0001", "负责人": "zhangsan", "生效版本": "1.2.0", "附注": "首次内容绘制" },
@@ -56,10 +56,10 @@ export const SEED_ROWS: Record<string, EntryRow[]> = {
     { "id": 4, "status": "已确认", "pending": false, "abnormal": false, "目标路径": "https://api.example.com", "预载策略": "preconnect", "触发时机": "idle", "登记编号": "PREF-0004", "负责人": "wangwu", "生效版本": "1.3.0", "附注": "API域名空闲预连接" },
   ],
   "font": [
-    { "id": 1, "status": "草稿", "pending": true, "abnormal": false, "字体名称": "Roboto-Regular", "文件格式": "woff2", "加载耗时": 450, "登记编号": "FONT-0001", "负责人": "zhangsan", "生效版本": "1.2.0", "附注": "主字体已优化" },
-    { "id": 2, "status": "待确认", "pending": true, "abnormal": true, "字体名称": "NotoSans-Bold", "文件格式": "ttf", "加载耗时": 3200, "登记编号": "FONT-0002", "负责人": "zhangsan", "生效版本": "1.2.1", "附注": "TTF字体加载慢应转WOFF2" },
-    { "id": 3, "status": "已确认", "pending": false, "abnormal": false, "字体名称": "OpenSans-Regular", "文件格式": "woff2", "加载耗时": 280, "登记编号": "FONT-0003", "负责人": "lisi", "生效版本": "1.3.0", "附注": "辅助字体快速加载" },
-    { "id": 4, "status": "已确认", "pending": false, "abnormal": false, "字体名称": "IconFont", "文件格式": "woff2", "加载耗时": 150, "登记编号": "FONT-0004", "负责人": "wangwu", "生效版本": "1.3.0", "附注": "图标字体加载快速" },
+    { "id": 1, "status": "草稿", "pending": true, "abnormal": false, "字体名称": "Roboto-Regular", "文件格式": "woff2", "加载耗时": 450, "回退可读时刻": "2025-11-20 09:30:01", "目标可用时刻": "", "登记编号": "FONT-0001", "负责人": "zhangsan", "生效版本": "1.2.0", "附注": "主字体已优化，尚未提交任何阶段验收" },
+    { "id": 2, "status": "回退可读已验收", "pending": true, "abnormal": true, "字体名称": "NotoSans-Bold", "文件格式": "ttf", "加载耗时": 3200, "回退可读时刻": "2025-11-21 14:00:00", "目标可用时刻": "", "登记编号": "FONT-0002", "负责人": "zhangsan", "生效版本": "1.2.1", "附注": "复查员已按回退字形提交首屏可读，目标字体仍在下载" },
+    { "id": 3, "status": "已确认", "pending": false, "abnormal": false, "字体名称": "OpenSans-Regular", "文件格式": "woff2", "加载耗时": 280, "回退可读时刻": "2025-11-22 10:00:00", "目标可用时刻": "2025-11-22 10:00:01", "登记编号": "FONT-0003", "负责人": "lisi", "生效版本": "1.3.0", "附注": "两个可读时刻分别记录，目标字体就绪已确证" },
+    { "id": 4, "status": "已确认", "pending": false, "abnormal": false, "字体名称": "IconFont", "文件格式": "woff2", "加载耗时": 150, "回退可读时刻": "2025-11-23 08:00:00", "目标可用时刻": "2025-11-23 08:00:01", "登记编号": "FONT-0004", "负责人": "wangwu", "生效版本": "1.3.0", "附注": "图标字体加载快速，两阶段验收完成" },
   ],
   "image": [
     { "id": 1, "status": "草稿", "pending": true, "abnormal": false, "图片路径": "/static/banner.jpg", "原始尺寸": "1920x640", "压缩比": "0.65", "登记编号": "IMAG-0001", "负责人": "zhangsan", "生效版本": "1.2.0", "附注": "首页横幅已压缩" },

@@ -5,7 +5,8 @@ export const MODULE = 'layout'
 export const ENTITY = '布局偏移'
 export const NAME = '布局偏移'
 export const OPERATION_TERM = "登记偏移"
-export const FIELDS = ["偏移分数", "触发元素", "记录时刻", "登记编号", "负责人", "生效版本", "附注"]
+export const FIELDS = ["偏移分数", "触发元素", "记录时刻", "关联字体", "登记编号", "负责人", "生效版本", "附注"]
+export const EXTRA_COLUMNS = ["字体就绪判定"]
 export const REQUIRED_FIELDS = ["偏移分数", "触发元素", "记录时刻"]
 export const STATUS_ORDER = ["草稿", "待确认", "已确认", "已撤回"]
 export const ACTION_RULES: Record<string, string> = {"登记偏移": "已确认", "提交确认": "待确认", "撤回记录": "已撤回"}
@@ -19,6 +20,10 @@ export function validate(values: Record<string, string>): string[] {
   }
   if (!isNaN(cls) && cls > 0.25) {
     warnings.push('偏移分数>0.25，标记为严重布局偏移')
+  }
+  const linkedFont = (values['关联字体'] || '').trim()
+  if (linkedFont && !/^FONT-\d{4}$/.test(linkedFont)) {
+    warnings.push('关联字体编号格式应为FONT-XXXX')
   }
   const registeredId = (values['登记编号'] || '').trim()
   if (registeredId && !/^LAYO-\d{4}$/.test(registeredId)) {
@@ -38,6 +43,14 @@ export function validateCrossModule(values: Record<string, string>): string[] {
     const domNodes = listRows('dom')
     if (domNodes.length && !domNodes.some(row => String(row['节点标签'] || '').includes(element))) {
       issues.push(`触发元素"${element}"在DOM节点模块中未找到`)
+    }
+  }
+  // 关联字体必须是字体加载模块里真实存在的申请，复查员依据真实记录判定能否继续测位移
+  const linkedFont = (values['关联字体'] || '').trim()
+  if (linkedFont && /^FONT-\d{4}$/.test(linkedFont)) {
+    const fonts = listRows('font')
+    if (fonts.length && !fonts.some(row => String(row['登记编号'] || '') === linkedFont)) {
+      issues.push(`关联字体 ${linkedFont} 在字体加载模块中未找到`)
     }
   }
   return issues
